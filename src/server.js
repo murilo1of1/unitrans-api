@@ -42,6 +42,13 @@ swaggerSetup(app);
 
 app.use(express.static(path.join(__dirname, "../public")));
 
+app.get("/", (req, res) => {
+  res.status(200).send({
+    message: "UniTrans API ativa",
+    docs: "/api-docs",
+  });
+});
+
 Routes(app);
 app.use((req, res) => {
   res.status(404).send("404 - página não encontrada");

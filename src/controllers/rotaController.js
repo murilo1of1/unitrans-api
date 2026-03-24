@@ -101,7 +101,8 @@ const persist = async (req, res) => {
       ? req.params.id.toString().replace(/\D/g, "")
       : null;
 
-    const { nome, origem, destino, tipo, idEmpresa } = req.body;
+    const { nome, origem, destino, tipo, idEmpresa, capacidadeAssentos } =
+      req.body;
 
     if (!nome || !origem || !destino || !idEmpresa) {
       return res.status(400).send("Dados obrigatórios não informados");
@@ -112,7 +113,20 @@ const persist = async (req, res) => {
       return res.status(404).send("Empresa não encontrada");
     }
 
-    const data = { nome, origem, destino, idEmpresa };
+    const capacidade = Number(capacidadeAssentos || 40);
+    if (!Number.isInteger(capacidade) || capacidade < 1) {
+      return res.status(400).send({
+        message: "capacidadeAssentos deve ser um número inteiro maior que 0",
+      });
+    }
+
+    const data = {
+      nome,
+      origem,
+      destino,
+      idEmpresa,
+      capacidadeAssentos: capacidade,
+    };
 
     if (id) {
       await Rota.update(data, { where: { id } });
@@ -194,6 +208,55 @@ const getPontosRota = async (req, res) => {
     return res.status(200).send({
       message: "Pontos da rota encontrados",
       data: rota.pontos || [],
+    });
+  } catch (error) {
+    return res.status(500).send({
+      message: error.message,
+    });
+  }
+};
+
+const getMapaAssentos = async (req, res) => {
+  try {
+    const { idRota } = req.params;
+    const data = req.query.data || new Date().toISOString().split("T")[0];
+
+    const rota = await Rota.findByPk(idRota, {
+      attributes: ["id", "nome", "capacidadeAssentos"],
+    });
+
+    if (!rota) {
+      return res.status(404).send({
+        message: "Rota não encontrada",
+      });
+    }
+
+    const reservas = await RotaPassageiro.findAll({
+      where: {
+        idRota,
+        dataEscolha: data,
+        ativo: true,
+        numeroAssento: {
+          [Op.ne]: null,
+        },
+      },
+      attributes: ["numeroAssento"],
+    });
+
+    const assentosOcupados = reservas
+      .map((reserva) => Number(reserva.numeroAssento))
+      .filter((numero) => Number.isInteger(numero))
+      .sort((a, b) => a - b);
+
+    return res.status(200).send({
+      message: "Mapa de assentos carregado",
+      data: {
+        idRota: rota.id,
+        nomeRota: rota.nome,
+        data,
+        capacidadeAssentos: rota.capacidadeAssentos,
+        assentosOcupados,
+      },
     });
   } catch (error) {
     return res.status(500).send({
@@ -465,6 +528,7 @@ export default {
   persist,
   destroy,
   getPontosRota,
+  getMapaAssentos,
   addPontoToRota,
   removePontoFromRota,
   updatePontoRota,

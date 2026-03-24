@@ -292,18 +292,27 @@ const resetPassword = async (req, res) => {
 const salvarEscolhasPontos = async (req, res) => {
   try {
     console.log("Dados recebidos no backend:", req.body);
-    const { idAluno, idRota, pontoEmbarque, pontoDesembarque } = req.body;
+    const { idAluno, idRota, pontoEmbarque, pontoDesembarque, numeroAssento } =
+      req.body;
+    const assento = Number(numeroAssento);
     console.log("Campos extraídos:", {
       idAluno,
       idRota,
       pontoEmbarque,
       pontoDesembarque,
+      numeroAssento: assento,
     });
 
-    if (!idAluno || !idRota || !pontoEmbarque || !pontoDesembarque) {
+    if (!idAluno || !idRota || !pontoEmbarque || !pontoDesembarque || !assento) {
       return res.status(400).send({
         message:
-          "Todos os campos são obrigatórios: idAluno, idRota, pontoEmbarque, pontoDesembarque",
+          "Todos os campos são obrigatórios: idAluno, idRota, pontoEmbarque, pontoDesembarque, numeroAssento",
+      });
+    }
+
+    if (!Number.isInteger(assento) || assento < 1) {
+      return res.status(400).send({
+        message: "numeroAssento deve ser um inteiro maior que 0",
       });
     }
 
@@ -320,6 +329,12 @@ const salvarEscolhasPontos = async (req, res) => {
     if (!rota) {
       return res.status(404).send({
         message: "Rota não encontrada",
+      });
+    }
+
+    if (assento > rota.capacidadeAssentos) {
+      return res.status(400).send({
+        message: `Assento inválido para esta rota. Capacidade máxima: ${rota.capacidadeAssentos}`,
       });
     }
 
@@ -366,11 +381,28 @@ const salvarEscolhasPontos = async (req, res) => {
       },
     });
 
+    const assentoOcupado = await RotaPassageiro.findOne({
+      where: {
+        idRota,
+        dataEscolha: hoje,
+        numeroAssento: assento,
+        ativo: true,
+        ...(registroExistente ? { id: { [Op.ne]: registroExistente.id } } : {}),
+      },
+    });
+
+    if (assentoOcupado) {
+      return res.status(409).send({
+        message: "Este assento já foi reservado. Escolha outro assento.",
+      });
+    }
+
     if (registroExistente) {
       // Atualizar registro existente
       await registroExistente.update({
         pontoEmbarque,
         pontoDesembarque,
+        numeroAssento: assento,
         ativo: true,
       });
     } else {
@@ -380,6 +412,7 @@ const salvarEscolhasPontos = async (req, res) => {
         idAluno,
         pontoEmbarque,
         pontoDesembarque,
+        numeroAssento: assento,
         dataEscolha: hoje,
         ativo: true,
       });
@@ -393,7 +426,63 @@ const salvarEscolhasPontos = async (req, res) => {
           nome: aluno.nome,
           pontoEmbarque: pontoEmb.nome,
           pontoDesembarque: pontoDes.nome,
+          numeroAssento: assento,
         },
+      },
+    });
+  } catch (error) {
+    return res.status(500).send({
+      message: error.message,
+    });
+  }
+};
+
+const getReservasAssento = async (req, res) => {
+  try {
+    const idAluno = req.params.id
+      ? req.params.id.toString().replace(/\D/g, "")
+      : null;
+
+    if (!idAluno) {
+      return res.status(400).send({
+        message: "ID do aluno é obrigatório",
+      });
+    }
+
+    const data = req.query.data || new Date().toISOString().split("T")[0];
+
+    const reservas = await RotaPassageiro.findAll({
+      where: {
+        idAluno,
+        dataEscolha: data,
+        ativo: true,
+        numeroAssento: {
+          [Op.ne]: null,
+        },
+      },
+      include: [
+        {
+          model: Rota,
+          as: "rota",
+          attributes: ["id", "nome"],
+        },
+      ],
+      order: [["updated_at", "desc"]],
+    });
+
+    const porRota = reservas.reduce((acc, reserva) => {
+      acc[reserva.idRota] = {
+        numeroAssento: reserva.numeroAssento,
+        dataEscolha: reserva.dataEscolha,
+      };
+      return acc;
+    }, {});
+
+    return res.status(200).send({
+      message: "Reservas de assento encontradas",
+      data: {
+        data,
+        porRota,
       },
     });
   } catch (error) {
@@ -411,4 +500,5 @@ export default {
   resetPassword,
   forgotPassword,
   salvarEscolhasPontos,
+  getReservasAssento,
 };

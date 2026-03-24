@@ -10,6 +10,7 @@ export default (app) => {
 
   // Gestão de pontos da rota
   app.get("/rota/:idRota/pontos", rotaController.getPontosRota);
+  app.get("/rota/:idRota/assentos", rotaController.getMapaAssentos);
   app.post("/rota/:idRota/pontos", rotaController.addPontoToRota);
   app.delete(
     "/rota/:idRota/pontos/:idRotaPonto",

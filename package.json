@@ -24,6 +24,7 @@
     "nodemailer": "^7.0.5",
     "pg": "^8.14.1",
     "sequelize": "^6.37.7",
+    "swagger": "^0.7.5",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
     "toaster": "^0.1.2"

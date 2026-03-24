@@ -12,6 +12,14 @@ import TokenAcesso from "./TokenAcessoModel.js";
 import SolicitacaoVinculo from "./SolicitacaoVinculoModel.js";
 import RotaPassageiro from "./RotaPassageiroModel.js";
 
+const shouldForceSync = process.env.DB_SYNC_FORCE === "true";
+const shouldAlterSync = process.env.DB_SYNC_ALTER !== "false";
+
+const syncOptions = {
+  force: shouldForceSync,
+  alter: !shouldForceSync && shouldAlterSync,
+};
+
 Rota.hasMany(RotaPonto, {
   as: "pontos",
   foreignKey: "idRota",
@@ -33,17 +41,17 @@ Ponto.hasMany(RotaPonto, {
 });
 
 (async () => {
-  await Empresa.sync({ force: true });
-  await Plano.sync({ force: true });
-  await Rota.sync({ force: true });
-  await Ponto.sync({ force: true });
-  await RotaPonto.sync({ force: true });
-  await Aluno.sync({ force: true });
-  await EmpresaAluno.sync({ force: true });
-  await TokenAcesso.sync({ force: true });
-  await SolicitacaoVinculo.sync({ force: true });
-  await Corrida.sync({ force: true });
-  await PassageiroLog.sync({ force: true });
-  await Pagamento.sync({ force: true });
-  await RotaPassageiro.sync({ force: true });
+  await Empresa.sync(syncOptions);
+  await Plano.sync(syncOptions);
+  await Rota.sync(syncOptions);
+  await Ponto.sync(syncOptions);
+  await RotaPonto.sync(syncOptions);
+  await Aluno.sync(syncOptions);
+  await EmpresaAluno.sync(syncOptions);
+  await TokenAcesso.sync(syncOptions);
+  await SolicitacaoVinculo.sync(syncOptions);
+  await Corrida.sync(syncOptions);
+  await PassageiroLog.sync(syncOptions);
+  await Pagamento.sync(syncOptions);
+  await RotaPassageiro.sync(syncOptions);
 })();

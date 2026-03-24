@@ -22,6 +22,15 @@ const Rota = sequelize.define(
       type: DataTypes.STRING,
       allowNull: false,
     },
+    capacidadeAssentos: {
+      field: "capacidade_assentos",
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 40,
+      validate: {
+        min: 1,
+      },
+    },
   },
   {
     freezeTableName: true,

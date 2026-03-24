@@ -48,6 +48,14 @@ const RotaPassageiro = sequelize.define(
         key: "id",
       },
     },
+    numeroAssento: {
+      field: "numero_assento",
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      validate: {
+        min: 1,
+      },
+    },
     dataEscolha: {
       field: "data_escolha",
       type: DataTypes.DATEONLY,
@@ -74,6 +82,11 @@ const RotaPassageiro = sequelize.define(
         unique: true,
         fields: ["id_rota", "id_aluno", "data_escolha"],
         name: "unique_rota_aluno_data",
+      },
+      {
+        unique: true,
+        fields: ["id_rota", "data_escolha", "numero_assento"],
+        name: "unique_rota_data_assento",
       },
     ],
   }
